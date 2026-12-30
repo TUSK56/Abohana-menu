@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta name="robots" content="noindex,nofollow"/><meta content="#101d1b" name="theme-color"/>
+<title>لوحة المنيو | أبو هنا</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1917;--panel:#192c28;--panel2:#203932;--gold:#e9bf7d;--ink:#fff8ec;--muted:#bac8c0;--stroke:#365049;--bad:#ff8a80;--ok:#7fd8a6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--stroke);background:var(--panel2);font-weight:700}
+.btn:hover{border-color:var(--gold)}.btn-gold{background:var(--gold);color:#18251f;border-color:var(--gold)}
+.btn-ok{background:#1f8f5a;border-color:#1f8f5a;color:#fff}.btn-bad{color:var(--bad);border-color:#7a3b37}
+.btn-sm{min-height:36px;padding:4px 10px;font-size:14px;border-radius:9px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 12px;border-radius:11px;border:1.5px solid var(--stroke);background:#122522}
+textarea{min-height:90px;resize:vertical}label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+.wrap{width:min(100% - 24px,1180px);margin:auto}
+/* sign in */
+.login{max-width:380px;margin:12vh auto;background:var(--panel);border:1px solid var(--stroke);border-radius:20px;padding:26px}
+.login h1{color:var(--gold);margin:0 0 4px;font-size:26px}.login p{color:var(--muted);margin:0 0 10px}
+.err{color:var(--bad);font-weight:700;min-height:22px;margin:10px 0 0}
+/* the panel */
+header{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,#0c191700);padding:12px 0 8px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top h1{color:var(--gold);margin:0;font-size:22px;flex:1;min-width:200px}
+.scopes{display:flex;gap:6px;margin-top:10px}.scopes button{flex:1}.scopes button[aria-pressed=true]{background:var(--gold);color:#18251f;border-color:var(--gold)}
+.state{margin:8px 0 0;font-size:14px;color:var(--muted)}.state b{color:var(--gold)}
+.cols{display:grid;grid-template-columns:320px 1fr;gap:14px;margin:12px 0 40px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--stroke);border-radius:18px;padding:14px}
+.box h2{margin:0 0 10px;font-size:18px;color:var(--gold)}
+.groups button.g{display:flex;justify-content:space-between;width:100%;text-align:start;margin-bottom:6px;min-height:46px;padding:8px 12px;border-radius:12px;border:1px solid var(--stroke);background:var(--panel2);font-weight:700}
+.groups button.g[aria-current=true]{border-color:var(--gold);background:#2c4b3f}.groups .n{color:var(--muted);font-weight:500}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row>*{flex:none}
+.items .it{display:flex;gap:10px;align-items:center;border:1px solid var(--stroke);background:var(--panel2);border-radius:13px;padding:10px 12px;margin-bottom:8px}
+.items .it .nm{flex:1;min-width:0}.items .it .nm b{display:block}.items .it .nm small{color:var(--muted)}
+.items .it .pr{color:var(--gold);font-weight:800;white-space:nowrap}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+/* dialogs */
+dialog{border:1px solid var(--stroke);border-radius:20px;background:var(--panel);color:var(--ink);padding:0;width:min(560px,100% - 20px)}
+dialog::backdrop{background:#030807cc}.dlg{padding:18px}.dlg h2{margin:0 0 6px;color:var(--gold)}
+.sizes .sz{display:grid;grid-template-columns:1fr 120px 44px;gap:6px;margin-bottom:6px}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+dialog.preview{width:min(460px,100% - 10px);height:min(900px,100% - 20px)}
+dialog.preview .bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--stroke)}
+dialog.preview .bar b{flex:1;color:var(--gold)}dialog.preview iframe{width:100%;height:calc(100% - 62px);border:0;background:var(--bg)}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 24px);padding:10px 16px;border-radius:12px;background:#fff8ec;color:#132923;font-weight:700;z-index:50}
+</style></head><body>
+
+<section class="login" id="loginView">
+  <h1>لوحة المنيو</h1><p>أبو هنا للأسماك المدخنة</p>
+  <form id="loginForm" autocomplete="on">
+    <label for="user">اسم المستخدم</label><input id="user" autocomplete="username" required/>
+    <label for="pass">كلمة السر</label><input id="pass" type="password" autocomplete="current-password" required/>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn btn-gold" type="submit" style="width:100%;margin-top:6px">دخول</button>
+  </form>
+</section>
+
+<div id="appView" hidden>
+  <header><div class="wrap">
+    <div class="top">
+      <h1>لوحة المنيو</h1>
+      <button class="btn" id="previewBtn" type="button">معاينة</button>
+      <button class="btn btn-ok" id="publishBtn" type="button">نشر المنيو</button>
+      <button class="btn btn-sm" id="resetBtn" type="button">رجوع للمنشور</button>
+      <button class="btn btn-sm" id="logoutBtn" type="button">خروج</button>
+    </div>
+    <div class="scopes" role="group" aria-label="المنيو">
+      <button class="btn" type="button" data-scope="shared" aria-pressed="true">سفرى وتوصيل</button>
+      <button class="btn" type="button" data-scope="table" aria-pressed="false">الصالة</button>
+    </div>
+    <p class="state" id="state"></p>
+  </div></header>
+  <main class="wrap cols">
+    <section class="box groups" aria-labelledby="gTitle">
+      <h2 id="gTitle">المجموعات</h2>
+      <div id="groupList"></div>
+      <button class="btn" type="button" id="addGroup" style="width:100%">+ مجموعة جديدة</button>
+      <div id="groupEdit" hidden style="margin-top:14px;border-top:1px dashed var(--stroke);padding-top:6px">
+        <label for="gAr">اسم المجموعة بالعربى</label><input id="gAr"/>
+        <label for="gEn">اسم المجموعة بالانجليزى</label><input id="gEn" dir="ltr"/>
+        <label for="gPrefix">كلمة قبل اسم كل صنف (زى طبق او ساندوتش) — اختيارى</label><input id="gPrefix"/>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-sm" type="button" id="gUp">▲ لفوق</button>
+          <button class="btn btn-sm" type="button" id="gDown">▼ لتحت</button>
+          <button class="btn btn-sm btn-bad" type="button" id="gDel">حذف المجموعة</button>
+        </div>
+      </div>
+    </section>
+    <section class="box items" aria-labelledby="iTitle">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 id="iTitle" style="margin:0">الاصناف</h2>
+        <button class="btn btn-gold" type="button" id="addItem">+ صنف جديد</button>
+      </div>
+      <div id="itemList"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="itemDlg" aria-labelledby="itemDlgTitle"><form class="dlg" id="itemForm" method="dialog">
+  <h2 id="itemDlgTitle">صنف جديد</h2>
+  <label for="iGroup">المجموعة (الفولدر)</label><select id="iGroup"></select>
+  <label for="iAr">اسم الصنف بالعربى</label><input id="iAr" required/>
+  <label for="iEn">اسم الصنف بالانجليزى</label><input id="iEn" dir="ltr"/>
+  <label>الاحجام والاسعار (جنيه)</label><div class="sizes" id="sizes"></div>
+  <button class="btn btn-sm" type="button" id="addSize">+ حجم</button>
+  <label for="iContents">مكونات العرض — كل حاجة فى سطر (للعروض، اختيارى)</label><textarea id="iContents"></textarea>
+  <p class="err" id="itemErr" role="alert"></p>
+  <div class="foot"><button class="btn" type="button" id="itemCancel">الغاء</button><button class="btn btn-gold" type="submit">حفظ الصنف</button></div>
+</form></dialog>
+
+<dialog id="previewDlg" class="preview" aria-label="معاينة">
+  <div class="bar"><b>معاينة: كده العميل هيشوف المنيو</b><button class="btn btn-ok btn-sm" type="button" id="publishFromPreview">نشر</button><button class="btn btn-sm" type="button" id="closePreview">اغلاق</button></div>
+  <iframe id="previewFrame" title="معاينة المنيو"></iframe>
+</dialog>
+
+<dialog id="confirmDlg" aria-labelledby="confirmTitle"><div class="dlg">
+  <h2 id="confirmTitle">نشر المنيو؟</h2>
+  <p id="confirmText"></p>
+  <p class="note">بعد النشر المنيو الجديد بيظهر لكل العملاء خلال دقيقة تقريبا. المنيو القديم بيفضل محفوظ فى GitHub.</p>
+  <p class="err" id="publishErr" role="alert"></p>
+  <div class="foot"><button class="btn" type="button" id="confirmNo">الغاء</button><button class="btn btn-ok" type="button" id="confirmYes">ايوه، انشر</button></div>
+</div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var SIZES=[['','',''],['صغير','Small'],['وسط','Medium'],['كبير','Large']];
+var DRAFT='abuhana.admin.draft', BASE='abuhana.admin.base';
+var token=sessionStorage.getItem('abuhana.admin.token')||'';
+var menu=null, published='', scope='shared', groupIndex=0, editing=null;
+
+function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function groups(){return menu[scope]}
+function group(){return groups()[groupIndex]}
+function save(){localStorage.setItem(DRAFT,JSON.stringify(menu));renderState()}
+function changed(){return JSON.stringify(menu)!==published}
+
+/* ---------- sign in ---------- */
+$('loginForm').addEventListener('submit',function(e){
+  e.preventDefault(); $('loginErr').textContent='';
+  fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:$('user').value,password:$('pass').value})})
+  .then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j}})})
+  .then(function(x){
+    if(!x.ok){$('loginErr').textContent=x.status===401?'اسم المستخدم او كلمة السر غلط':'اللوحة مش متظبطة على Vercel لسه ('+(x.j.detail||x.status)+')';return}
+    token=x.j.token; sessionStorage.setItem('abuhana.admin.token',token); $('pass').value=''; start();
+  }).catch(function(){$('loginErr').textContent='مفيش اتصال، جرب تانى'});
+});
+$('logoutBtn').addEventListener('click',function(){token='';sessionStorage.removeItem('abuhana.admin.token');$('appView').hidden=true;$('loginView').hidden=false});
+
+/* ---------- the menu: the published one, or the draft kept on this device ---------- */
+function start(){
+  $('loginView').hidden=true; $('appView').hidden=false;
+  fetch('/menu.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
+    published=JSON.stringify(m); localStorage.setItem(BASE,published);
+    var d=localStorage.getItem(DRAFT); menu=d?JSON.parse(d):m;
+    menu.shared=menu.shared||[]; menu.table=menu.table||[];
+    groupIndex=0; render();
+  }).catch(function(){toast('مقدرناش نجيب المنيو، جرب تانى')});
+}
+function renderState(){
+  $('state').innerHTML=changed()?'<b>فيه تغييرات لسه ما اتنشرتش</b> (محفوظة على الجهاز ده). اضغط معاينة ثم نشر.':'المنيو زى المنشور بالظبط.';
+  $('publishBtn').disabled=!changed();
+}
+function render(){
+  document.querySelectorAll('[data-scope]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-scope')===scope))});
+  if(groupIndex>=groups().length) groupIndex=Math.max(0,groups().length-1);
+  $('groupList').innerHTML=groups().map(function(g,i){return '<button type="button" class="g" data-g="'+i+'" aria-current="'+(i===groupIndex)+'"><span>'+esc(g.ar)+'</span><span class="n">'+g.items.length+'</span></button>'}).join('')||'<p class="empty">مفيش مجموعات</p>';
+  var g=group(); $('groupEdit').hidden=!g;
+  if(g){$('gAr').value=g.ar||'';$('gEn').value=g.en||'';$('gPrefix').value=g.prefix||''}
+  $('iTitle').textContent=g?('الاصناف: '+g.ar):'الاصناف';
+  $('itemList').innerHTML=g&&g.items.length?g.items.map(function(it,i){
+    var prices=it.sizes.map(function(s){return (s.ar?s.ar+' ':'')+s.price}).join(' / ');
+    return '<div class="it"><div class="nm"><b>'+esc(it.ar)+'</b><small>'+esc(it.en||'')+(it.contents&&it.contents.length?' • '+esc(it.contents.join(' + ')):'')+'</small></div><span class="pr">'+esc(prices)+'</span>'+
+      '<button class="btn btn-sm" type="button" data-up="'+i+'" aria-label="لفوق">▲</button><button class="btn btn-sm" type="button" data-down="'+i+'" aria-label="لتحت">▼</button>'+
+      '<button class="btn btn-sm" type="button" data-edit="'+i+'">تعديل</button><button class="btn btn-sm btn-bad" type="button" data-del="'+i+'">حذف</button></div>';
+  }).join(''):'<p class="empty">مفيش اصناف فى المجموعة دى. اضغط + صنف جديد.</p>';
+  renderState();
+}
+document.querySelectorAll('[data-scope]').forEach(function(b){b.addEventListener('click',function(){scope=b.getAttribute('data-scope');groupIndex=0;render()})});
+$('groupList').addEventListener('click',function(e){var b=e.target.closest('[data-g]');if(b){groupIndex=+b.getAttribute('data-g');render()}});
+
+/* ---------- groups ---------- */
+['gAr','gEn','gPrefix'].forEach(function(id){$(id).addEventListener('input',function(){var g=group();if(!g)return;g.ar=$('gAr').value.trim()||g.ar;g.en=$('gEn').value.trim();g.prefix=$('gPrefix').value.trim();save();
+  var b=document.querySelector('[data-g="'+groupIndex+'"] span');if(b)b.textContent=g.ar;$('iTitle').textContent='الاصناف: '+g.ar})});
+$('addGroup').addEventListener('click',function(){
+  var name=prompt('اسم المجموعة الجديدة بالعربى');if(!name||!name.trim())return;
+  groups().push({key:uid(scope==='shared'?'s':'t'),ar:name.trim(),en:'',prefix:'',items:[]});groupIndex=groups().length-1;save();render();$('gEn').focus();
+});
+function moveGroup(step){var gs=groups(),j=groupIndex+step;if(j<0||j>=gs.length)return;var t=gs[j];gs[j]=gs[groupIndex];gs[groupIndex]=t;groupIndex=j;save();render()}
+$('gUp').addEventListener('click',function(){moveGroup(-1)});$('gDown').addEventListener('click',function(){moveGroup(1)});
+$('gDel').addEventListener('click',function(){
+  var g=group();if(!g)return;
+  if(g.items.length){alert('المجموعة فيها اصناف. انقلها او احذفها الاول.');return}
+  if(confirm('حذف المجموعة "'+g.ar+'"؟')){groups().splice(groupIndex,1);groupIndex=0;save();render()}
+});
+
+/* ---------- items ---------- */
+$('itemList').addEventListener('click',function(e){
+  var g=group(),b=e.target.closest('button');if(!b||!g)return;
+  var move=function(i,s){var j=i+s;if(j<0||j>=g.items.length)return;var t=g.items[j];g.items[j]=g.items[i];g.items[i]=t;save();render()};
+  if(b.hasAttribute('data-up')) move(+b.getAttribute('data-up'),-1);
+  else if(b.hasAttribute('data-down')) move(+b.getAttribute('data-down'),1);
+  else if(b.hasAttribute('data-edit')) openItem(+b.getAttribute('data-edit'));
+  else if(b.hasAttribute('data-del')){var it=g.items[+b.getAttribute('data-del')];if(confirm('حذف "'+it.ar+'"؟')){g.items.splice(+b.getAttribute('data-del'),1);save();render()}}
+});
+function sizeRow(s){
+  var d=document.createElement('div');d.className='sz';
+  d.innerHTML='<select aria-label="الحجم">'+SIZES.map(function(o){return '<option value="'+esc(o[0])+'">'+esc(o[0]?o[0]+' - '+o[1]:'بدون حجم')+'</option>'}).join('')+'</select>'+
+    '<input type="number" inputmode="decimal" min="0.5" step="0.5" aria-label="السعر" placeholder="السعر"/><button class="btn btn-sm btn-bad" type="button" aria-label="شيل الحجم">✕</button>';
+  if(s){var sel=d.querySelector('select');if(!SIZES.some(function(o){return o[0]===s.ar})){var o=document.createElement('option');o.value=s.ar;o.textContent=s.ar;sel.appendChild(o)}sel.value=s.ar||'';d.querySelector('input').value=s.price}
+  d.querySelector('button').addEventListener('click',function(){d.remove()});
+  $('sizes').appendChild(d);
+}
+function openItem(i){
+  var g=group(); editing={group:groupIndex,index:i};
+  var it=i==null?{ar:'',en:'',sizes:[{ar:'',en:'',price:''}],contents:[]}:g.items[i];
+  $('itemDlgTitle').textContent=i==null?'صنف جديد':'تعديل صنف';
+  $('iGroup').innerHTML=groups().map(function(x,k){return '<option value="'+k+'">'+esc(x.ar)+'</option>'}).join('');
+  $('iGroup').value=String(groupIndex);
+  $('iAr').value=it.ar;$('iEn').value=it.en||'';$('iContents').value=(it.contents||[]).join('\n');
+  $('sizes').innerHTML='';(it.sizes.length?it.sizes:[{ar:'',price:''}]).forEach(sizeRow);
+  $('itemErr').textContent='';$('itemDlg').showModal();$('iAr').focus();
+}
+$('addItem').addEventListener('click',function(){if(!group()){alert('اعمل مجموعة الاول');return}openItem(null)});
+$('addSize').addEventListener('click',function(){sizeRow(null)});
+$('itemCancel').addEventListener('click',function(){$('itemDlg').close()});
+$('itemForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var ar=$('iAr').value.trim(),en=$('iEn').value.trim(),sizes=[],bad=false;
+  $('sizes').querySelectorAll('.sz').forEach(function(r){
+    var s=r.querySelector('select').value,p=parseFloat(String(r.querySelector('input').value).replace(',','.'));
+    if(!(p>0)){bad=true;return}var o=SIZES.filter(function(x){return x[0]===s})[0];sizes.push({ar:s,en:o?o[1]:s,price:p});
+  });
+  if(!ar){$('itemErr').textContent='اكتب اسم الصنف بالعربى';return}
+  if(bad||!sizes.length){$('itemErr').textContent='كل حجم محتاج سعر (رقم اكبر من صفر)';return}
+  var item={id:'',ar:ar,en:en,sizes:sizes,contents:$('iContents').value.split('\n').map(function(x){return x.trim()}).filter(Boolean)};
+  var from=groups()[editing.group],to=+$('iGroup').value;
+  if(editing.index==null){item.id=uid('i')}else{item.id=from.items[editing.index].id||uid('i');from.items.splice(editing.index,1)}
+  if(editing.index!=null&&to===editing.group) groups()[to].items.splice(editing.index,0,item); else groups()[to].items.push(item);
+  groupIndex=to;save();render();$('itemDlg').close();toast('اتحفظ الصنف. اضغط معاينة ثم نشر.');
+});
+
+/* ---------- preview: the real page, with this draft ---------- */
+$('previewBtn').addEventListener('click',function(){
+  var f=$('previewFrame');f.src='/?preview=1&t='+Date.now();$('previewDlg').showModal();
+});
+window.addEventListener('message',function(e){
+  if(e.origin===location.origin&&e.data&&e.data.type==='abuhana-ready'){$('previewFrame').contentWindow.postMessage({type:'abuhana-menu',menu:menu},location.origin)}
+});
+$('closePreview').addEventListener('click',function(){$('previewDlg').close()});
+
+/* ---------- publish ---------- */
+function askPublish(){
+  var count=function(m){return (m.shared||[]).concat(m.table||[]).reduce(function(n,g){return n+g.items.length},0)};
+  $('confirmText').textContent='المنيو الجديد فيه '+count(menu)+' صنف فى '+(menu.shared.length+menu.table.length)+' مجموعة.';
+  $('publishErr').textContent='';$('confirmDlg').showModal();
+}
+$('publishBtn').addEventListener('click',askPublish);
+$('publishFromPreview').addEventListener('click',function(){$('previewDlg').close();askPublish()});
+$('confirmNo').addEventListener('click',function(){$('confirmDlg').close()});
+$('confirmYes').addEventListener('click',function(){
+  var b=$('confirmYes');b.disabled=true;$('publishErr').textContent='';
+  fetch('/api/publish',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({menu:menu})})
+  .then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,j:j}})})
+  .then(function(x){
+    b.disabled=false;
+    if(x.status===401){$('confirmDlg').close();token='';sessionStorage.removeItem('abuhana.admin.token');$('appView').hidden=true;$('loginView').hidden=false;$('loginErr').textContent='سجل دخول تانى وبعدين انشر';return}
+    if(!x.ok){$('publishErr').textContent='ما اتنشرش: '+(x.j.detail||x.j.error||x.status);return}
+    published=JSON.stringify(menu);localStorage.setItem(BASE,published);localStorage.removeItem(DRAFT);
+    $('confirmDlg').close();renderState();toast('اتنشر. المنيو الجديد هيظهر للعملاء خلال دقيقة.');
+  }).catch(function(){b.disabled=false;$('publishErr').textContent='مفيش اتصال، جرب تانى'});
+});
+$('resetBtn').addEventListener('click',function(){
+  if(!changed()){toast('مفيش تغييرات');return}
+  if(confirm('تلغى كل التغييرات اللى ما اتنشرتش وترجع للمنيو المنشور؟')){menu=JSON.parse(published);localStorage.removeItem(DRAFT);groupIndex=0;render()}
+});
+
+if(token) start();
+})();
+</script></body></html>

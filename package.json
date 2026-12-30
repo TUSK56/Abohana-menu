@@ -1,0 +1,6 @@
+{
+  "name": "abu-hana-order",
+  "private": true,
+  "description": "Abu Hana ordering website, its menu (menu.json) and the admin page's two functions (api/)",
+  "engines": { "node": ">=18" }
+}
