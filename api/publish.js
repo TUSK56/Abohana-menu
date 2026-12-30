@@ -49,7 +49,7 @@ function cleanMenu(menu) {
 }
 
 async function github(path, options = {}) {
-  const repo = process.env.GITHUB_REPO;
+  const repo = process.env.GITHUB_REPO || process.env.GITHUBREPO;
   const token = process.env.GITHUB_TOKEN;
   if (!repo || !token) throw new Error("GITHUB_REPO / GITHUB_TOKEN are not set in Vercel");
   const response = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
@@ -77,7 +77,7 @@ module.exports = async (req, res) => {
   }
   try {
     const file = process.env.MENU_FILE || "menu.json";
-    const branch = process.env.GITHUB_BRANCH || "main";
+    const branch = process.env.GITHUB_BRANCH || process.env.GITHUBBRANCH || "main";
     const current = await github(`contents/${encodeURI(file)}?ref=${encodeURIComponent(branch)}`);
     const saved = await github(`contents/${encodeURI(file)}`, {
       method: "PUT",
