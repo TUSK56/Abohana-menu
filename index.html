@@ -49,6 +49,10 @@ button.price::after{content:"+";position:absolute;inset-inline-end:9px;top:50%;t
 .chip{display:inline-flex;align-items:stretch;gap:5px}
 .chip-minus{min-width:46px;min-height:48px;border-radius:10px;border:1px solid var(--gold);background:#132923;color:var(--gold);font-size:24px;font-weight:800;line-height:1;padding:0 8px}
 .chip-minus:hover{background:#1f3a31}
+.amount .per{display:block;font-size:11px;font-weight:600;color:#c4cfc8}
+.weights{display:flex;flex-wrap:wrap;gap:6px;width:100%;margin-top:4px}
+.weight{flex:1 1 calc(50% - 6px);min-height:46px;border-radius:10px;border:1px solid var(--stroke);background:#203932;color:var(--ink);font-weight:750;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px}
+.weight small{color:var(--gold);font-weight:800;font-size:13px}.weight:hover{border-color:var(--gold)}
 button.price.in-cart{background:#33563f;border-color:var(--gold)}
 button.price.in-cart::after{content:none}
 .qty-badge{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#18251f;font-size:13px;font-weight:800;display:none;align-items:center;justify-content:center}
@@ -321,6 +325,8 @@ var S={
  locDenied:['الموقع مقفول للصفحة دى. اندرويد: اضغط على القفل جنب الرابط، ثم الاذونات، ثم الموقع، ثم سماح. ايفون: الاعدادات، ثم سفارى، ثم الموقع، ثم سماح. وبعدين اضغط تانى. الموقع لازم علشان نوصلك.','Location is blocked for this page. Android: tap the lock next to the address, Permissions, Location, Allow. iPhone: Settings, Safari, Location, Allow. Then tap again. We need it to deliver.'],
  locUnavail:['مقدرناش نحدد موقعك. اتأكد ان اللوكيشن (GPS) شغال فى الموبايل وجرب تانى. الموقع لازم علشان نوصلك.','Your location could not be found. Make sure Location (GPS) is on in your phone and try again. We need it to deliver.'],
  locTimeout:['تحديد الموقع أخد وقت طويل. جرب تاني أو ابعت الطلب من غيره.','Finding your location took too long. Try again or send the order without it.'],
+ perKilo:['للكيلو','a kg'],
+ howMuch:['الكمية','How much'],
  removeOne:['شيل واحد','Remove one'],
  removed:['اتشال: ','Removed: '],
  addrLoc:['املا العنوان من موقعى','Fill the address from my location'],
@@ -395,6 +401,18 @@ function countLabel(q){if(lang!=='ar')return q+(q===1?' item':' items');return q
 function isOffers(g){return /offer/i.test(g.en||'')||/^العروض$/.test(g.ar)}
 /* the POS gives a print prefix for plates/sandwiches in the shared menu only; infer the same word for the table menu so "رنجه" plate and sandwich stay distinct */
 function prefixOf(g){if(g.prefix)return g.prefix;var e=g.en||'';if(/^plates?$/i.test(e))return 'طبق';if(/^sandwich(es)?$/i.test(e))return 'ساندوتش';return ''}
+/* Items sold by weight: a kilo group, or a name that says كيلو / ك. They go by the quarter kilo. */
+function isKilo(g,it){return /kilo/i.test(g.en||'')||/كيلو/.test(g.ar||'')||/^(كيلو|ك)\s/.test(it.ar||'')}
+var KILO_STEP=0.25, KILO_AMOUNTS=[0.25,0.5,0.75,1];
+function stepOf(it){return it&&it.kilo?KILO_STEP:1}
+function round2(n){return Math.round(n*100)/100}
+function kiloWords(q,lg){
+  var A=(lg||lang)==='ar';
+  if(!A) return q+' kg';
+  return {0.25:'ربع كيلو',0.5:'نص كيلو',0.75:'تلت ارباع كيلو',1:'كيلو',1.5:'كيلو ونص',2:'2 كيلو'}[q]||(q+' كيلو');
+}
+function kiloShort(q){return {0.25:'¼',0.5:'½',0.75:'¾'}[q]||String(q)}
+function qtyWords(it,q,lg){return it&&it.kilo?kiloWords(q,lg):String(q)}
 function prepare(groups){
   /* The groups and items as the admin page arranges them (menu.json). */
   var out=[],index={};
@@ -402,7 +420,7 @@ function prepare(groups){
     var key=String(g.key||('g'+gi));
     var items=(g.items||[]).map(function(it,i){
       var sizes=(it.sizes||[]).filter(function(s){return typeof s.price==='number'&&isFinite(s.price)&&s.price>0});
-      var o={id:key+'~'+(it.id||i),ar:it.ar,en:it.en||it.ar,prefix:prefixOf(g),sizes:sizes,contents:it.contents||[]};
+      var o={id:key+'~'+(it.id||i),ar:it.ar,en:it.en||it.ar,prefix:prefixOf(g),sizes:sizes,contents:it.contents||[],kilo:isKilo(g,it)};
       index[o.id]=o; return o;
     }).filter(function(o){return o.sizes.length&&o.ar});
     if(!items.length) return;
@@ -439,7 +457,8 @@ function loadCart(m){
     if(!l||typeof l.k!=='string') return;
     var p=l.k.split('~'), it=idx[p[0]+'~'+p[1]], si=+p[2];
     if(!it||!it.sizes[si]||it.ar!==l.n) return;
-    var q=Math.max(1,Math.min(99,parseInt(l.q,10)||1));
+    var step=stepOf(it), q=Math.round((parseFloat(l.q)||step)/step)*step;
+    q=round2(Math.max(step,Math.min(99,q)));
     lines.push({k:l.k,q:q,n:l.n});
   });
   carts[m]=lines; return lines;
@@ -447,16 +466,18 @@ function loadCart(m){
 function cart(){return mode?(carts[mode]||loadCart(mode)):[]}
 function saveCart(){if(mode) store.set(cartKey(mode),carts[mode])}
 function resolve(l){var p=l.k.split('~'),it=menuFor(mode).index[p[0]+'~'+p[1]],si=+p[2];return {it:it,si:si,price:it.sizes[si].price}}
-function totals(){var c=cart(),q=0,sum=0;c.forEach(function(l){var r=resolve(l);q+=l.q;sum+=r.price*l.q});return {lines:c.length,qty:q,sum:sum}}
+function totals(){var c=cart(),q=0,sum=0;c.forEach(function(l){var r=resolve(l);q+=r.it.kilo?1:l.q;sum+=r.price*l.q});return {lines:c.length,qty:q,sum:round2(sum)}}
 function qtyOf(k){var l=cart().filter(function(x){return x.k===k})[0];return l?l.q:0}
-function addItem(k){
-  var c=cart(), l=c.filter(function(x){return x.k===k})[0], r;
-  if(l){l.q=Math.min(99,l.q+1)} else {var p=k.split('~'),it=menuFor(mode).index[p[0]+'~'+p[1]];if(!it)return;l={k:k,q:1,n:it.ar};c.push(l)}
-  saveCart(); r=resolve(l); toast(L('added')+lineName(r.it,r.si)); refreshCounts();
+function addItem(k,amount){
+  var c=cart(), l=c.filter(function(x){return x.k===k})[0], r, p=k.split('~'), it=menuFor(mode).index[p[0]+'~'+p[1]];
+  if(!it) return;
+  amount=amount||(it.kilo?1:1);
+  if(l){l.q=round2(Math.min(99,l.q+amount))} else {l={k:k,q:round2(amount),n:it.ar};c.push(l)}
+  saveCart(); r=resolve(l); toast(L('added')+(it.kilo?kiloWords(amount)+' ':'')+lineName(r.it,r.si)); refreshCounts();
 }
 function setQty(k,q){
   var c=cart(), i=c.findIndex(function(x){return x.k===k}); if(i<0) return;
-  if(q<=0) c.splice(i,1); else c[i].q=Math.min(99,q);
+  q=round2(q); if(q<=0) c.splice(i,1); else c[i].q=Math.min(99,q);
   saveCart(); refreshCounts(); renderCart(); renderCheckoutTotals();
 }
 function clearCart(){carts[mode]=[];saveCart();refreshCounts();renderCart();renderCheckoutTotals()}
@@ -503,9 +524,12 @@ function renderMenu(){
     if(!items.length) return; shown+=items.length;
     html+='<section class="section'+(g.offers?' offers':'')+'"><div class="section-head"><h2>'+esc(tr(g.ar,g.en))+'</h2><span class="count">'+items.length+'</span></div><div class="grid">'+items.map(function(it){
       var d=contentsText(it);
-      return '<article class="item'+(g.offers?' offer-card':'')+(it.sizes.length===1&&!d?' single':'')+'"><h3>'+esc(tr(it.ar,it.en))+'</h3>'+(d?'<p class="item-desc">'+esc(d)+'</p>':'')+'<div class="prices">'+it.sizes.map(function(s,si){
+      return '<article class="item'+(g.offers?' offer-card':'')+(it.sizes.length===1&&!d&&!it.kilo?' single':'')+'"><h3>'+esc(tr(it.ar,it.en))+'</h3>'+(d?'<p class="item-desc">'+esc(d)+'</p>':'')+'<div class="prices">'+it.sizes.map(function(s,si){
         var k=it.id+'~'+si, sz=tr(s.ar,s.en);
-        return '<span class="chip"><button type="button" class="price" data-k="'+esc(k)+'">'+(sz?'<span class="size">'+esc(sz)+'</span>':'')+'<span class="amount">'+esc(money(s.price))+'</span><span class="qty-badge" aria-hidden="true"></span></button><button type="button" class="chip-minus" data-minus="'+esc(k)+'" hidden>−</button></span>';
+        var chip='<span class="chip"><button type="button" class="price" data-k="'+esc(k)+'"'+(it.kilo?' data-amount="1"':'')+'>'+(sz?'<span class="size">'+esc(sz)+'</span>':'')+'<span class="amount">'+esc(money(s.price))+(it.kilo?'<small class="per">'+esc(L('perKilo'))+'</small>':'')+'</span><span class="qty-badge" aria-hidden="true"></span></button><button type="button" class="chip-minus" data-minus="'+esc(k)+'" hidden>−</button></span>';
+        if(it.kilo) chip+='<span class="weights" role="group" aria-label="'+esc(L('howMuch'))+'">'+KILO_AMOUNTS.map(function(a){
+          return '<button type="button" class="weight" data-k="'+esc(k)+'" data-amount="'+a+'">'+esc(kiloWords(a))+'<small>'+esc(money(round2(s.price*a)))+'</small></button>'}).join('')+'</span>';
+        return chip;
       }).join('')+'</div></article>';
     }).join('')+'</div></section>';
   });
@@ -514,11 +538,11 @@ function renderMenu(){
 }
 function syncChips(){
   var idx=menuFor(mode).index;
-  $('content').querySelectorAll('button.price').forEach(function(b){
+  $('content').querySelectorAll('button.price:not(.weight)').forEach(function(b){
     var k=b.getAttribute('data-k'), p=k.split('~'), it=idx[p[0]+'~'+p[1]], si=+p[2], q=qtyOf(k);
     b.classList.toggle('in-cart',q>0);
-    b.querySelector('.qty-badge').textContent=q?String(q):'';
-    b.setAttribute('aria-label',L('add')+' '+lineName(it,si)+tr('، ',', ')+money(it.sizes[si].price)+(q?' ('+q+' '+L('inOrder')+')':''));
+    b.querySelector('.qty-badge').textContent=q?(it.kilo?kiloShort(q):String(q)):'';
+    b.setAttribute('aria-label',L('add')+' '+(it.kilo?kiloWords(1)+' ':'')+lineName(it,si)+tr('، ',', ')+money(it.sizes[si].price)+(q?' ('+qtyWords(it,q)+' '+L('inOrder')+')':''));
     var minus=b.parentNode.querySelector('.chip-minus');
     if(minus){minus.hidden=!q;minus.setAttribute('aria-label',L('removeOne')+' '+lineName(it,si))}
   });
@@ -543,10 +567,10 @@ function renderCart(){
     $('cartBody').innerHTML='<div class="cart-empty"><p>'+esc(L('emptyCart'))+'</p><button type="button" class="btn btn-primary" data-close>'+esc(L('browse'))+'</button></div>';
   } else {
     $('cartBody').innerHTML='<ul class="lines">'+c.map(function(l){var r=resolve(l),nm=lineName(r.it,r.si);
-      return '<li class="line" data-k="'+esc(l.k)+'"><div class="line-main"><span class="line-name">'+esc(nm)+'</span><span class="line-unit">'+esc(money(r.price))+' '+esc(L('each'))+'</span></div>'+
+      return '<li class="line" data-k="'+esc(l.k)+'"><div class="line-main"><span class="line-name">'+esc(nm)+'</span><span class="line-unit">'+esc(money(r.price))+' '+esc(r.it.kilo?L('perKilo'):L('each'))+'</span></div>'+
       '<button type="button" class="icon-btn line-remove" data-act="rm" aria-label="'+esc(L('remove')+' '+nm)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>'+
-      '<div class="stepper"><button type="button" data-act="dec" aria-label="'+esc(L('less')+' '+nm)+'">−</button><output aria-live="polite" aria-label="'+esc(nm)+'">'+l.q+'</output><button type="button" data-act="inc" aria-label="'+esc(L('more')+' '+nm)+'">+</button></div>'+
-      '<span class="line-total">'+esc(money(r.price*l.q))+'</span></li>'}).join('')+'</ul><div class="cart-tools"><button type="button" class="clear-btn" id="clearAll">'+esc(L('clearAll'))+'</button></div>';
+      '<div class="stepper"><button type="button" data-act="dec" aria-label="'+esc(L('less')+' '+nm)+'">−</button><output aria-live="polite" aria-label="'+esc(nm)+'">'+esc(qtyWords(r.it,l.q))+'</output><button type="button" data-act="inc" aria-label="'+esc(L('more')+' '+nm)+'">+</button></div>'+
+      '<span class="line-total">'+esc(money(round2(r.price*l.q)))+'</span></li>'}).join('')+'</ul><div class="cart-tools"><button type="button" class="clear-btn" id="clearAll">'+esc(L('clearAll'))+'</button></div>';
   }
   $('cartTotal').textContent=money(t.sum);
   $('cartNote').textContent=L('cn_'+mode);
@@ -675,9 +699,14 @@ function buildMessage(lg){
   out.push(when);
   out.push(line);
   c.forEach(function(l){
-    var r=resolve(l), lt=r.price*l.q; sum+=lt; count+=l.q;
-    out.push('- '+l.q+' × '+lineName(r.it,r.si,lg));
-    out.push('      '+(l.q>1?(r.price+' × '+l.q+' = '):'')+'*'+lt+' '+cur+'*');
+    var r=resolve(l), lt=round2(r.price*l.q); sum=round2(sum+lt); count+=r.it.kilo?1:l.q;
+    if(r.it.kilo){
+      out.push('- '+lineName(r.it,r.si,lg)+': '+kiloWords(l.q,lg));
+      out.push('      '+r.price+(A?' للكيلو':' a kg')+' × '+l.q+' = *'+lt+' '+cur+'*');
+    } else {
+      out.push('- '+l.q+' × '+lineName(r.it,r.si,lg));
+      out.push('      '+(l.q>1?(r.price+' × '+l.q+' = '):'')+'*'+lt+' '+cur+'*');
+    }
   });
   var located=loc.state==='ok', km=located?distanceKm():0;
   out.push(line);
@@ -722,7 +751,7 @@ function renderTicket(){
   var h='<div class="paper-head"><div class="shop">'+esc(tr('أبو هنا للأسماك المدخنة','Abu Hana Smoked Fish'))+' • '+esc(L('tkFor_'+mode))+'</div><div class="kind">'+esc(L('tk_'+mode))+'</div>';
   if(mode==='table') h+='<div class="tableno"><label for="tableNo">'+esc(L('tableNo'))+'</label><input id="tableNo" inputmode="numeric" autocomplete="off" maxlength="4" value="'+esc(tn)+'"/></div>';
   h+='<p class="tcount">'+esc(countLabel(t.lines)+' • '+pieceLabel(t.qty))+'</p></div>';
-  h+='<ul class="tlines">'+c.map(function(l){var r=resolve(l);return '<li class="tline"><span class="tqty">'+l.q+'</span><span class="tname">'+esc(lineName(r.it,r.si))+(lang==='en'?'<small lang="ar" dir="rtl">'+esc(lineName(r.it,r.si,'ar'))+'</small>':'')+'</span><span class="tprice">'+esc(money(r.price*l.q))+'</span></li>'}).join('')+'</ul>';
+  h+='<ul class="tlines">'+c.map(function(l){var r=resolve(l);return '<li class="tline"><span class="tqty">'+esc(r.it.kilo?kiloShort(l.q):String(l.q))+'</span><span class="tname">'+esc(lineName(r.it,r.si))+(lang==='en'?'<small lang="ar" dir="rtl">'+esc(lineName(r.it,r.si,'ar'))+'</small>':'')+'</span><span class="tprice">'+esc(money(round2(r.price*l.q)))+'</span></li>'}).join('')+'</ul>';
   h+='<div class="ttotal"><span>'+esc(L('total'))+'</span><strong>'+esc(money(t.sum))+'</strong></div>';
   h+='<p class="tnote">'+esc(L('cn_'+mode))+'</p>';
   $('paper').innerHTML=h;
@@ -766,14 +795,16 @@ $('tabs').addEventListener('click',function(e){var b=e.target.closest('.tab');if
 $('search').addEventListener('input',renderMenu);
 $('content').addEventListener('click',function(e){
   var m=e.target.closest('button.chip-minus');
-  if(m){var k=m.getAttribute('data-minus'),l=cart().filter(function(x){return x.k===k})[0];if(l){var r=resolve(l);setQty(k,l.q-1);toast(L('removed')+lineName(r.it,r.si))}return}
+  if(m){var k=m.getAttribute('data-minus'),l=cart().filter(function(x){return x.k===k})[0];if(l){var r=resolve(l),st=stepOf(r.it);setQty(k,l.q-st);toast(L('removed')+(r.it.kilo?kiloWords(st)+' ':'')+lineName(r.it,r.si))}return}
+  var w=e.target.closest('button.weight');if(w){addItem(w.getAttribute('data-k'),parseFloat(w.getAttribute('data-amount')));return}
   var b=e.target.closest('button.price');if(b)addItem(b.getAttribute('data-k'))});
 $('openCart').addEventListener('click',function(){openView('cart')});
 $('cartBody').addEventListener('click',function(e){
   if(e.target.closest('#clearAll')){if(window.confirm(L('clearConfirm'))){clearCart();var bb=$('cartBody').querySelector('[data-close]');if(bb)bb.focus()}return}
   var b=e.target.closest('[data-act]'); if(!b) return;
   var li=b.closest('.line'), k=li.getAttribute('data-k'), q=qtyOf(k), act=b.getAttribute('data-act');
-  setQty(k,act==='inc'?q+1:act==='dec'?q-1:0);
+  var ln=cart().filter(function(x){return x.k===k})[0], st=ln?stepOf(resolve(ln).it):1;
+  setQty(k,act==='inc'?q+st:act==='dec'?q-st:0);
   var again=$('cartBody').querySelector('.line[data-k="'+(window.CSS&&CSS.escape?CSS.escape(k):k)+'"] [data-act="'+act+'"]');
   if(again) again.focus(); else { var any=$('cartBody').querySelector('[data-act]')||$('cartBody').querySelector('[data-close]'); if(any) any.focus(); }
 });
