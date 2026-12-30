@@ -90,7 +90,7 @@ module.exports = async (req, res) => {
       }),
     });
     if (!saved.ok) return send(res, 502, { error: "GitHub refused", status: saved.status, detail: saved.data.message });
-    return send(res, 200, { ok: true, commit: saved.data.commit && saved.data.commit.html_url });
+    return send(res, 200, { ok: true, menu, commit: saved.data.commit && saved.data.commit.html_url });
   } catch (e) {
     return send(res, 500, { error: e.message });
   }

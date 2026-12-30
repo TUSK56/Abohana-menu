@@ -45,6 +45,34 @@ dialog.preview .bar{display:flex;gap:8px;align-items:center;padding:10px 12px;bo
 dialog.preview .bar b{flex:1;color:var(--gold)}dialog.preview iframe{width:100%;height:calc(100% - 62px);border:0;background:var(--bg)}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0}
 .toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:fit-content;max-width:calc(100% - 24px);padding:10px 16px;border-radius:12px;background:#fff8ec;color:#132923;font-weight:700;z-index:50}
+.state.live{color:var(--ok);font-weight:700}.state.wait{color:var(--gold)}
+#groupEditBox summary{cursor:pointer;color:var(--gold);font-weight:700;min-height:40px;display:flex;align-items:center}
+/* every screen: nothing may push the page wider than the screen */
+.cols>*{min-width:0}.items .it .nm b,.items .it .nm small{overflow-wrap:anywhere}
+@media(min-width:1400px){.wrap{width:min(100% - 48px,1320px)}.cols{grid-template-columns:360px 1fr}}
+/* tablets and phones: the groups become a row you swipe, so the items stay near the top */
+@media(max-width:820px){
+  #groupList{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  .groups button.g{width:auto;flex:none;margin:0;gap:10px;min-height:42px;scroll-snap-align:start}
+  .groups .empty{padding:8px}
+}
+/* phones */
+@media(max-width:600px){
+  .wrap{width:calc(100% - 16px)}
+  header{position:static;padding-top:10px}
+  .top h1{flex-basis:100%;font-size:20px;min-width:0}
+  .top .btn{flex:1 1 auto}
+  .box{padding:12px;border-radius:16px}
+  .items .it{flex-wrap:wrap;gap:6px 8px}
+  .items .it .nm{flex-basis:100%}
+  .items .it .pr{flex:1 1 100%;white-space:normal}
+  .items .it .btn-sm{flex:1 1 0;min-width:44px;min-height:40px}
+  .sizes .sz{grid-template-columns:1fr 92px 44px}
+  .foot .btn{flex:1 1 auto}
+  dialog{width:calc(100% - 12px);max-height:calc(100% - 12px)}
+  dialog.preview{width:calc(100% - 6px);height:calc(100% - 10px)}
+  dialog.preview .bar b{font-size:14px}
+}
 </style></head><body>
 
 <section class="login" id="loginView">
@@ -77,7 +105,7 @@ dialog.preview .bar b{flex:1;color:var(--gold)}dialog.preview iframe{width:100%;
       <h2 id="gTitle">المجموعات</h2>
       <div id="groupList"></div>
       <button class="btn" type="button" id="addGroup" style="width:100%">+ مجموعة جديدة</button>
-      <div id="groupEdit" hidden style="margin-top:14px;border-top:1px dashed var(--stroke);padding-top:6px">
+      <div id="groupEdit" hidden style="margin-top:14px;border-top:1px dashed var(--stroke);padding-top:6px"><details id="groupEditBox" open><summary>تعديل المجموعة (الاسم والترتيب)</summary>
         <label for="gAr">اسم المجموعة بالعربى</label><input id="gAr"/>
         <label for="gEn">اسم المجموعة بالانجليزى</label><input id="gEn" dir="ltr"/>
         <label for="gPrefix">كلمة قبل اسم كل صنف (زى طبق او ساندوتش) — اختيارى</label><input id="gPrefix"/>
@@ -86,7 +114,7 @@ dialog.preview .bar b{flex:1;color:var(--gold)}dialog.preview iframe{width:100%;
           <button class="btn btn-sm" type="button" id="gDown">▼ لتحت</button>
           <button class="btn btn-sm btn-bad" type="button" id="gDel">حذف المجموعة</button>
         </div>
-      </div>
+      </details></div>
     </section>
     <section class="box items" aria-labelledby="iTitle">
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
@@ -138,7 +166,10 @@ function toast(t){var e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(t
 function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function groups(){return menu[scope]}
 function group(){return groups()[groupIndex]}
-function save(){localStorage.setItem(DRAFT,JSON.stringify(menu));renderState()}
+/* The draft remembers which published menu it started from, so an old draft on this device can't
+   quietly hide a newer menu published from another device. */
+function save(){localStorage.setItem(DRAFT,JSON.stringify({base:published,menu:menu}));renderState()}
+var waiting=null; /* after publishing: the menu we wait to see on the live site */
 function changed(){return JSON.stringify(menu)!==published}
 
 /* ---------- sign in ---------- */
@@ -158,12 +189,20 @@ function start(){
   $('loginView').hidden=true; $('appView').hidden=false;
   fetch('/menu.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
     published=JSON.stringify(m); localStorage.setItem(BASE,published);
-    var d=localStorage.getItem(DRAFT); menu=d?JSON.parse(d):m;
+    var d=null; try{d=JSON.parse(localStorage.getItem(DRAFT)||'null')}catch(_){}
+    if(d&&!d.menu) d={base:'',menu:d}; /* a draft saved by the older page */
+    menu=m;
+    if(d&&JSON.stringify(d.menu)!==published){
+      if(d.base===published||confirm('فيه تغييرات على الجهاز ده اتعملت قبل آخر نشر للمنيو.\nتكمل بيها؟ (لو اخترت إلغاء هتبدأ من المنيو المنشور دلوقتى)')) menu=d.menu;
+    }
+    if(menu===m) localStorage.removeItem(DRAFT);
     menu.shared=menu.shared||[]; menu.table=menu.table||[];
     groupIndex=0; render();
   }).catch(function(){toast('مقدرناش نجيب المنيو، جرب تانى')});
 }
 function renderState(){
+  $('state').className='state'+(waiting?' wait':'');
+  if(waiting&&!changed()){$('state').textContent='اتحفظ فى GitHub. الموقع بيتحدث دلوقتى، استنى دقيقة… (ما تضغطش نشر تانى)';$('publishBtn').disabled=true;return}
   $('state').innerHTML=changed()?'<b>فيه تغييرات لسه ما اتنشرتش</b> (محفوظة على الجهاز ده). اضغط معاينة ثم نشر.':'المنيو زى المنشور بالظبط.';
   $('publishBtn').disabled=!changed();
 }
@@ -272,15 +311,41 @@ $('confirmYes').addEventListener('click',function(){
     b.disabled=false;
     if(x.status===401){$('confirmDlg').close();token='';sessionStorage.removeItem('abuhana.admin.token');$('appView').hidden=true;$('loginView').hidden=false;$('loginErr').textContent='سجل دخول تانى وبعدين انشر';return}
     if(!x.ok){$('publishErr').textContent='ما اتنشرش: '+(x.j.detail||x.j.error||x.status);return}
+    if(x.j.menu){menu=x.j.menu}
     published=JSON.stringify(menu);localStorage.setItem(BASE,published);localStorage.removeItem(DRAFT);
-    $('confirmDlg').close();renderState();toast('اتنشر. المنيو الجديد هيظهر للعملاء خلال دقيقة.');
+    $('confirmDlg').close();render();toast('اتحفظ. الموقع بيتحدث خلال دقيقة تقريبا.');
+    waitForLive(published);
   }).catch(function(){b.disabled=false;$('publishErr').textContent='مفيش اتصال، جرب تانى'});
 });
+/* Vercel builds the site again from the new commit (about a minute). Check the live menu until it
+   is the one just published, so "saved" only shows once customers really see it. */
+function waitForLive(target){
+  var started=Date.now(); waiting=target; renderState();
+  (function check(){
+    if(waiting!==target) return;
+    fetch('/menu.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(m){
+      if(waiting!==target) return;
+      if(JSON.stringify(m)===target){
+        waiting=null;renderState();
+        if(!changed()){$('state').className='state live';$('state').textContent='المنيو الجديد ظاهر للعملاء دلوقتى.'}
+        toast('المنيو الجديد ظاهر للعملاء دلوقتى');return;
+      }
+      throw 0;
+    }).catch(function(){
+      if(waiting!==target) return;
+      if(Date.now()-started>5*60*1000){waiting=null;renderState();
+        $('state').className='state';$('state').innerHTML='<b>اتحفظ فى GitHub بس الموقع لسه ما اتحدثش.</b> افتح Vercel ← Deployments واتأكد ان آخر نشر نجح.';return}
+      setTimeout(check,6000);
+    });
+  })();
+}
 $('resetBtn').addEventListener('click',function(){
   if(!changed()){toast('مفيش تغييرات');return}
   if(confirm('تلغى كل التغييرات اللى ما اتنشرتش وترجع للمنيو المنشور؟')){menu=JSON.parse(published);localStorage.removeItem(DRAFT);groupIndex=0;render()}
 });
 
+/* phones: the group settings start folded, so the items are close to the top */
+if(window.matchMedia&&matchMedia('(max-width:820px)').matches) $('groupEditBox').open=false;
 if(token) start();
 })();
 </script></body></html>
